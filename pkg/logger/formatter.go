@@ -1,6 +1,7 @@
 package logger
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"os"
@@ -8,13 +9,22 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"go.opentelemetry.io/otel/trace"
 )
 
 // --- внутренние функции ---
 func logMessagef(format, level string, skip int, args ...interface{}) {
 	userID, hasUserID, args := extractUserID(args)
 	message := fmt.Sprintf(format, args...)
-	writeLog(level, skip+1, message, userID, hasUserID)
+	writeLog(level, skip+1, message, userID, hasUserID, "", "")
+}
+
+func logMessagefCtx(ctx context.Context, format, level string, skip int, args ...interface{}) {
+	userID, hasUserID, args := extractUserID(args)
+	message := fmt.Sprintf(format, args...)
+	traceID, spanID := traceIDs(ctx)
+	writeLog(level, skip+1, message, userID, hasUserID, traceID, spanID)
 }
 
 func logMessage(level string, skip int, args ...interface{}) {
@@ -45,10 +55,21 @@ func logMessage(level string, skip int, args ...interface{}) {
 		}
 	}
 
-	writeLog(level, skip+1, sb.String(), userID, hasUserID)
+	writeLog(level, skip+1, sb.String(), userID, hasUserID, "", "")
 }
 
-func writeLog(level string, skip int, message string, userID uint32, hasUserID bool) {
+func traceIDs(ctx context.Context) (traceID, spanID string) {
+	if ctx == nil {
+		return "", ""
+	}
+	sc := trace.SpanContextFromContext(ctx)
+	if !sc.IsValid() {
+		return "", ""
+	}
+	return sc.TraceID().String(), sc.SpanID().String()
+}
+
+func writeLog(level string, skip int, message string, userID uint64, hasUserID bool, traceID, spanID string) {
 	defer func() {
 		if r := recover(); r != nil {
 			fmt.Println("logMessage panic:", r)
@@ -90,6 +111,15 @@ func writeLog(level string, skip int, message string, userID uint32, hasUserID b
 	if hasUserID {
 		sb.WriteString("[USER:")
 		sb.WriteString(strconv.FormatUint(uint64(userID), 10))
+		sb.WriteString("] ")
+	}
+	if traceID != "" {
+		sb.WriteString("[trace=")
+		sb.WriteString(traceID)
+		if spanID != "" {
+			sb.WriteString(" span=")
+			sb.WriteString(spanID)
+		}
 		sb.WriteString("] ")
 	}
 	sb.WriteString(message)

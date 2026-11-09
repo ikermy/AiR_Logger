@@ -8,7 +8,7 @@ import (
 )
 
 // GetUserLogs утилита для выборки логов
-func GetUserLogs(logFilePath string, userID uint32, writer func(string)) error {
+func GetUserLogs(logFilePath string, userID uint64, writer func(string)) error {
 	logMsg := func(msg string) {
 		if writer != nil {
 			writer(msg)
@@ -35,10 +35,14 @@ func GetUserLogs(logFilePath string, userID uint32, writer func(string)) error {
 	return scanner.Err()
 }
 
-func extractUserID(args []interface{}) (uint32, bool, []interface{}) {
+func extractUserID(args []interface{}) (uint64, bool, []interface{}) {
 	if len(args) > 0 {
-		if uid, ok := args[len(args)-1].(uint32); ok {
+		switch uid := args[len(args)-1].(type) {
+		case uint64:
 			return uid, true, args[:len(args)-1]
+		case uint32:
+			// Обратная совместимость с сервисами, ещё не перешедшими на uint64.
+			return uint64(uid), true, args[:len(args)-1]
 		}
 	}
 	return 0, false, args

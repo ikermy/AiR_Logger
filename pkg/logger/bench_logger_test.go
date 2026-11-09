@@ -90,7 +90,7 @@ func BenchmarkWriteLogFullPath(b *testing.B) {
 
 	b.ReportAllocs()
 	for i := 0; i < b.N; i++ {
-		writeLog("[INFO]", 0, "some text", 12345, true)
+		writeLog("[INFO]", 0, "some text", 12345, true, "", "")
 	}
 }
 
@@ -106,7 +106,7 @@ func BenchmarkWriteLogNoCaller(b *testing.B) {
 
 	b.ReportAllocs()
 	for i := 0; i < b.N; i++ {
-		writeLog("[INFO]", 0, "some text", 12345, true)
+		writeLog("[INFO]", 0, "some text", 12345, true, "", "")
 	}
 }
 

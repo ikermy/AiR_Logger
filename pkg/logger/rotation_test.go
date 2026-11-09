@@ -182,7 +182,7 @@ func TestUserIDExtraction(t *testing.T) {
 		Apply()
 	defer Close()
 
-	userID := uint32(12345)
+	userID := uint64(12345)
 	Info("User action", userID)
 
 	data, err := os.ReadFile(logPath)
