@@ -15,20 +15,20 @@ import (
 
 // --- внутренние функции ---
 func logMessagef(format, level string, skip int, args ...interface{}) {
-	userID, hasUserID, args := extractUserID(args)
+	userID, hasUserID, args := extractUserID(format, args)
 	message := fmt.Sprintf(format, args...)
 	writeLog(level, skip+1, message, userID, hasUserID, "", "")
 }
 
 func logMessagefCtx(ctx context.Context, format, level string, skip int, args ...interface{}) {
-	userID, hasUserID, args := extractUserID(args)
+	userID, hasUserID, args := extractUserID(format, args)
 	message := fmt.Sprintf(format, args...)
 	traceID, spanID := traceIDs(ctx)
 	writeLog(level, skip+1, message, userID, hasUserID, traceID, spanID)
 }
 
 func logMessage(level string, skip int, args ...interface{}) {
-	userID, hasUserID, args := extractUserID(args)
+	userID, hasUserID, args := extractUserID("", args)
 
 	var sb strings.Builder
 	sb.Grow(len(args) * 12) // предвыделение буфера

@@ -65,3 +65,27 @@ func TestInfoCtxWithoutSpan(t *testing.T) {
 		t.Fatalf("unexpected trace prefix:\n%s", out)
 	}
 }
+
+func TestFormattedUint64NotTreatedAsUserID(t *testing.T) {
+	out := withCapturedLog(t, func() {
+		Info("model_id=%d", uint64(41))
+	})
+	if strings.Contains(out, "[USER:") {
+		t.Fatalf("uint64 format arg must not become userID:\n%s", out)
+	}
+	if !strings.Contains(out, "model_id=41") {
+		t.Fatalf("uint64 format arg lost:\n%s", out)
+	}
+}
+
+func TestTrailingUserIDStillExtracted(t *testing.T) {
+	out := withCapturedLog(t, func() {
+		Info("provider=%s", "mistral", uint64(777))
+	})
+	if !strings.Contains(out, "[USER:777]") {
+		t.Fatalf("explicit trailing userID not extracted:\n%s", out)
+	}
+	if !strings.Contains(out, "provider=mistral") {
+		t.Fatalf("format arg lost:\n%s", out)
+	}
+}
